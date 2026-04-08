@@ -1,0 +1,285 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* EBW Brand Palette — White/Cream base with Hot Pink, Teal, Orange accents */
+    --background: 0 0% 100%;
+    --foreground: 240 33% 14%;
+
+    --card: 30 100% 97%;
+    --card-foreground: 240 33% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 33% 14%;
+
+    /* Hot Pink primary — #E91E8C */
+    --primary: 325 82% 52%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Teal secondary — #00BFB3 */
+    --secondary: 174 100% 37%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 30 20% 95%;
+    --muted-foreground: 240 10% 45%;
+
+    /* Orange accent — #FF6B35 */
+    --accent: 20 100% 60%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 30 15% 88%;
+    --input: 30 15% 92%;
+    --ring: 325 82% 52%;
+
+    --radius: 0.75rem;
+
+    /* EBW Brand tokens */
+    --ebw-pink: 325 82% 52%;
+    --ebw-hotpink: 325 82% 52%;
+    --ebw-teal: 174 100% 37%;
+    --ebw-orange: 20 100% 60%;
+    --ebw-yellow: 45 100% 60%;
+    --ebw-lime: 80 70% 55%;
+    --ebw-blue: 210 100% 55%;
+    --ebw-charcoal: 240 33% 14%;
+    --ebw-cream: 30 100% 97%;
+
+    /* Gold tokens — warm orange */
+    --gold: 38 92% 55%;
+    --gold-glow: 38 92% 65%;
+    --gold-muted: 38 70% 45%;
+
+    /* Font definitions */
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'Montserrat', sans-serif;
+
+    /* Hero gradient colors */
+    --hero-start: 325 82% 52%;
+    --hero-mid: 174 100% 37%;
+    --hero-end: 20 100% 60%;
+    --hero-pink: 325 82% 52%;
+    --hero-coral: 20 100% 60%;
+
+    /* Feature colors */
+    --feature-blue: 174 100% 37%;
+    --feature-green: 174 100% 37%;
+    --feature-purple: 325 82% 52%;
+
+    /* Dashboard action card colors */
+    --card-orange: 20 100% 60%;
+    --card-navy: 240 33% 14%;
+    --card-teal: 174 100% 37%;
+    --card-pink: 325 82% 52%;
+    --card-blue: 174 100% 37%;
+    --card-green: 174 80% 40%;
+
+    /* Sidebar — cream theme */
+    --sidebar-background: 30 100% 97%;
+    --sidebar-foreground: 240 33% 14%;
+    --sidebar-primary: 325 82% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 30 50% 94%;
+    --sidebar-accent-foreground: 240 33% 14%;
+    --sidebar-border: 30 15% 88%;
+    --sidebar-ring: 325 82% 52%;
+  }
+
+  .dark {
+    /* Dark mode — Charcoal #1A1A2E base */
+    --background: 240 33% 14%;
+    --foreground: 30 100% 97%;
+
+    --card: 240 33% 18%;
+    --card-foreground: 30 100% 97%;
+
+    --popover: 240 33% 16%;
+    --popover-foreground: 30 100% 97%;
+
+    --primary: 325 82% 52%;
+    --primary-foreground: 30 100% 97%;
+
+    --secondary: 174 100% 37%;
+    --secondary-foreground: 240 33% 14%;
+
+    --muted: 240 20% 22%;
+    --muted-foreground: 30 20% 70%;
+
+    --accent: 20 100% 60%;
+    --accent-foreground: 240 33% 14%;
+
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 30 100% 97%;
+
+    --border: 240 20% 28%;
+    --input: 240 20% 28%;
+    --ring: 325 82% 52%;
+
+    --sidebar-background: 240 33% 12%;
+    --sidebar-foreground: 30 100% 97%;
+    --sidebar-primary: 325 82% 52%;
+    --sidebar-primary-foreground: 30 100% 97%;
+    --sidebar-accent: 240 20% 22%;
+    --sidebar-accent-foreground: 30 100% 97%;
+    --sidebar-border: 240 20% 28%;
+    --sidebar-ring: 325 82% 52%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    /* Increased base font size for better readability */
+    font-size: 18px;
+  }
+
+  @media (max-width: 640px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Montserrat', system-ui, sans-serif;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* Minimum readable text sizes */
+  p, li, span, label {
+    @apply text-base;
+  }
+
+  .text-xs {
+    font-size: 0.8rem;
+  }
+
+  .text-sm {
+    font-size: 0.9rem;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50 rounded-xl;
+  }
+
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--ebw-pink)), hsl(var(--ebw-teal)));
+  }
+
+  .text-gradient-gold {
+    @apply bg-gradient-to-r from-[hsl(325,82%,52%)] to-[hsl(20,100%,60%)] bg-clip-text text-transparent;
+  }
+
+  .glow-effect {
+    box-shadow: 0 0 40px hsl(var(--primary) / 0.3);
+  }
+
+  .data-grid {
+    @apply grid gap-4;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  /* Slow zoom for hero backgrounds */
+  @keyframes slow-zoom {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+  .animate-slow-zoom { 
+    animation: slow-zoom 60s ease-in-out infinite; 
+  }
+
+  /* Fade up animation for hero content */
+  @keyframes fade-up {
+    0% { opacity: 0; transform: translateY(30px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-up { 
+    animation: fade-up 0.8s ease-out forwards; 
+  }
+
+  /* Subtle float animation */
+  @keyframes subtle-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+  .animate-subtle-float {
+    animation: subtle-float 3s ease-in-out infinite;
+  }
+
+  /* Twinkling stars overlay */
+  .stars-overlay {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(2px 2px at 20px 30px, white, transparent),
+                      radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                      radial-gradient(1px 1px at 90px 40px, white, transparent),
+                      radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), transparent),
+                      radial-gradient(1px 1px at 230px 80px, white, transparent),
+                      radial-gradient(2px 2px at 300px 150px, rgba(255,255,255,0.7), transparent),
+                      radial-gradient(1px 1px at 50px 160px, white, transparent),
+                      radial-gradient(2px 2px at 180px 200px, rgba(255,255,255,0.8), transparent);
+    background-size: 350px 250px;
+    animation: twinkle 5s ease-in-out infinite alternate;
+    opacity: 0.6;
+  }
+
+  @keyframes twinkle {
+    0% { opacity: 0.4; }
+    50% { opacity: 0.7; }
+    100% { opacity: 0.5; }
+  }
+
+  /* Holographic card shimmer effect */
+  @keyframes holographic {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-ticker {
+  animation: ticker 30s linear infinite;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE public.worldwide_stage_leads ADD COLUMN IF NOT EXISTS phone text;

@@ -1,0 +1,2 @@
+ALTER TABLE hub_contacts DROP CONSTRAINT hub_contacts_source_check;
+ALTER TABLE hub_contacts ADD CONSTRAINT hub_contacts_source_check CHECK (source = ANY (ARRAY['ebw.one'::text, 'upload'::text, 'manual'::text, 'partner'::text, 'iv_command_center'::text, 'other'::text, 'investor_sources'::text, 'network_profiles'::text, 'experts'::text, 'command_center_pro'::text]));

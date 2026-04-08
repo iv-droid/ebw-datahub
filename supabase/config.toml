@@ -1,0 +1,275 @@
+project_id = "ggymfztavwgwitnqbkcd"
+
+[functions.iv-landing-chat]
+verify_jwt = false
+
+[functions.agent-gateway]
+verify_jwt = false
+
+[functions.financial-agent]
+verify_jwt = false
+
+[functions.leaderboard]
+verify_jwt = false
+
+[functions.model-builder-agent]
+verify_jwt = false
+
+[functions.business-builder-agent]
+verify_jwt = false
+
+[functions.send-tester-access-update]
+verify_jwt = false
+
+[functions.security-contact]
+verify_jwt = false
+
+[functions.elevenlabs-translator-tools]
+verify_jwt = false
+
+[functions.speech-to-text]
+verify_jwt = false
+
+[functions.text-to-speech]
+verify_jwt = false
+
+[functions.enrich-site-content]
+verify_jwt = false
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://localhost"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://localhost:3000"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[functions.sync-profile]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.submit-assessment]
+verify_jwt = false
+
+[functions.submit-lite-assessment]
+verify_jwt = false
+
+[functions.get-assessments]
+verify_jwt = false
+
+[functions.assessment-chat]
+verify_jwt = false
+
+[functions.track-referral-click]
+verify_jwt = false
+
+[functions.wistia-videos]
+verify_jwt = false
+
+[functions.test-sync-payload]
+verify_jwt = false
+
+[functions.lite-assessment-api]
+verify_jwt = false
+
+[functions.sso-validate]
+verify_jwt = false
+
+[functions.public-network-stats]
+verify_jwt = false
+
+[functions.bulk-create-users]
+verify_jwt = false
+
+[functions.fetch-user-assessment]
+verify_jwt = false
+
+[functions.generate-expertise]
+verify_jwt = false
+
+[functions.fetch-expert-profile]
+verify_jwt = false
+
+[functions.stripe-sync]
+verify_jwt = false
+
+[functions.award-engagement-credit]
+verify_jwt = true
+
+[functions.check-credits]
+verify_jwt = false
+
+[functions.upload-profile-image]
+verify_jwt = false
+
+[functions.mentor-iv-chat]
+verify_jwt = true
+
+[functions.update-stripe-prices]
+verify_jwt = true
+
+[functions.send-renewal-reminders]
+verify_jwt = false
+
+[functions.send-accountability-emails]
+verify_jwt = false
+
+[functions.send-assessment-confirmation]
+verify_jwt = false
+
+[functions.create-gift-card-checkout]
+verify_jwt = false
+
+[functions.send-gift-card-email]
+verify_jwt = false
+
+[functions.redeem-gift-card]
+verify_jwt = false
+
+[functions.create-sponsored-membership-checkout]
+verify_jwt = false
+
+[functions.send-sponsored-membership-email]
+verify_jwt = false
+
+[functions.generate-payment-link]
+verify_jwt = false
+
+[functions.create-booking-checkout]
+verify_jwt = false
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.stripe-connect-onboard]
+verify_jwt = false
+
+[functions.export-user-data]
+verify_jwt = false
+
+[functions.daily-show-request-digest]
+verify_jwt = false
+
+[functions.notify-show-request-status]
+verify_jwt = false
+
+[functions.spend-credits]
+verify_jwt = false
+
+[functions.wistia-upload]
+verify_jwt = false
+
+[functions.send-tester-email]
+verify_jwt = false
+
+[functions.send-ambassador-invitation]
+verify_jwt = false
+
+[functions.send-milestone-celebration]
+verify_jwt = false
+
+[functions.register-gift-card]
+verify_jwt = false
+
+[functions.julia-sales-chat]
+verify_jwt = false
+
+[functions.get-mapbox-token]
+verify_jwt = false
+
+[functions.process-no-shows]
+verify_jwt = false
+
+[functions.elevenlabs-tts]
+verify_jwt = false
+
+[functions.elevenlabs-stt]
+verify_jwt = false
+
+[functions.elevenlabs-conversation-token]
+verify_jwt = false
+
+[functions.elevenlabs-mentor-tools]
+verify_jwt = false
+
+[functions.elevenlabs-profile-builder-tools]
+verify_jwt = false
+
+[functions.elevenlabs-julia-knowledge]
+verify_jwt = false
+
+[functions.elevenlabs-claire-tools]
+verify_jwt = false
+
+[functions.firecrawl-scrape]
+verify_jwt = false
+
+[functions.firecrawl-search]
+verify_jwt = false
+
+[functions.firecrawl-map]
+verify_jwt = false
+
+[functions.investor-discovery]
+verify_jwt = false
+
+[functions.apollo-enrich]
+verify_jwt = false
+
+[functions.perplexity-market-intelligence]
+verify_jwt = false
+
+[functions.send-tester-invitations]
+verify_jwt = false
+
+[functions.resend-webhook]
+verify_jwt = false
+
+[functions.password-gate]
+verify_jwt = false
+
+[functions.hub-health]
+verify_jwt = false
+
+[functions.hub-contacts-pull]
+verify_jwt = false
+
+[functions.hub-contacts-push]
+verify_jwt = false
+
+[functions.affiliate-api]
+verify_jwt = false
+
+[functions.overnight-finds-writer]
+verify_jwt = false
+
+[functions.nightly-orchestrator]
+verify_jwt = false
+
+[functions.backfill-profiles]
+verify_jwt = false

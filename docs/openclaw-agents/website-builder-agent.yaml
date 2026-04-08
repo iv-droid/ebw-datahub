@@ -1,0 +1,128 @@
+# ============================================================
+# EBW ONE — Website Builder Agent
+# Drop into: ~/Documents/openclaw-config/agents/website-builder-agent.yaml
+# ============================================================
+# This agent generates starter websites for members after assessment.
+# Triggered by the orchestrator when a new member completes onboarding.
+
+name: "website-builder"
+version: "1.0"
+description: "Generates themed starter websites from assessment data and profile info"
+
+# --- Trigger ---
+trigger:
+  event: "member_onboarded"  # Fires when a new member completes lite assessment + signup
+  # Can also be triggered manually:
+  # /Applications/OpenClaw.app/Contents/MacOS/openclaw run website-builder --user-id <uuid>
+
+# --- Data Hydration ---
+hydration:
+  source: "hub-contacts-pull"
+  endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/hub-contacts-pull"
+  auth_header: "x-sync-key"
+  auth_secret_env: "HUB_SYNC_API_KEY"
+  fields:
+    identity:
+      - full_name
+      - headline
+      - industry
+      - location
+      - username
+      - belt_color
+      - badge_level
+    assessment:
+      - business_name
+      - business_description
+      - vision
+      - strengths
+      - growth_areas
+      - the_one          # Their "one thing" focus
+      - goals_12_months
+    business:
+      - business_type
+      - business_stage
+      - revenue_model
+      - current_revenue
+    expert:
+      - expertise
+      - credentials
+      - primary_role
+      - bio
+      - image_url
+      - video_intro_url
+
+# --- Website Generation Protocol ---
+generation_protocol:
+  max_generation_time_seconds: 120
+
+  steps:
+    - step: 1
+      name: "analyze_profile"
+      action: "Review assessment data to determine business type, tone, and content needs"
+      output: "site_brief"
+
+    - step: 2
+      name: "select_template"
+      action: "Choose the best template based on business type and stage"
+      templates:
+        - name: "consultant"
+          fits: ["coaching", "consulting", "freelance"]
+          sections: ["hero", "about", "services", "testimonials", "contact"]
+        - name: "product"
+          fits: ["saas", "ecommerce", "physical_product"]
+          sections: ["hero", "features", "pricing", "social_proof", "cta"]
+        - name: "creative"
+          fits: ["media", "design", "content_creation"]
+          sections: ["hero", "portfolio", "about", "process", "contact"]
+        - name: "professional"
+          fits: ["finance", "legal", "healthcare", "real_estate"]
+          sections: ["hero", "expertise", "credentials", "case_studies", "contact"]
+
+    - step: 3
+      name: "generate_content"
+      action: "Write page copy using assessment data — headline, about, services/features"
+      guidelines:
+        - "Use {{full_name}}'s actual strengths and expertise — never fabricate"
+        - "Tone should match industry (e.g., warm for coaching, authoritative for finance)"
+        - "Include ONE clear CTA per page"
+        - "Reference {{the_one}} as the hero message when available"
+        - "Keep copy concise — this is a starter site, not final"
+
+    - step: 4
+      name: "build_site"
+      action: "Generate the site files using the selected template and generated content"
+      output_format: "static_html_css"  # Phase 1: simple static files
+      hosting: "hub_profile"  # Served via /u/:username on the Hub
+
+    - step: 5
+      name: "notify_hub"
+      action: "Call the site-generation webhook to update the member's profile"
+      endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/site-generation"
+      auth_header: "x-sync-key"
+      auth_secret_env: "HUB_SYNC_API_KEY"
+      payload:
+        user_id: "{{user_id}}"
+        username: "{{username}}"
+        site_url: "/u/{{username}}"
+        template_used: "{{selected_template}}"
+        pages_generated: "{{page_list}}"
+        status: "published"
+
+# --- Quality Checks ---
+quality_checks:
+  - "All {{template_variable}} placeholders must be resolved — no raw mustache in output"
+  - "Site must be mobile-responsive"
+  - "hero section must have a clear CTA"
+  - "No lorem ipsum or placeholder text"
+  - "Image URLs must be valid or use a professional placeholder"
+
+# --- Error Handling ---
+error_handling:
+  on_missing_assessment: "generate_minimal_site_from_profile_only"
+  on_template_failure: "fallback_to_consultant_template"
+  on_hub_callback_failure: "retry_3x_then_log_error"
+
+# --- Rate Limiting ---
+rate_limits:
+  sites_per_hour: 10
+  ai_requests_per_minute: 15

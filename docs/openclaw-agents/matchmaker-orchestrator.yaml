@@ -1,0 +1,165 @@
+# ============================================================
+# EBW ONE — Matchmaker Orchestrator Agent
+# Drop into: ~/Documents/openclaw-config/agents/matchmaker-orchestrator.yaml
+# ============================================================
+# This agent orchestrates bot-to-bot conversations between member agents.
+# It runs on a schedule (nightly) or can be triggered manually.
+
+name: "matchmaker-orchestrator"
+version: "1.0"
+description: "Orchestrates bot-to-bot matching conversations between member agents"
+
+# --- Schedule ---
+schedule:
+  cron: "0 2 * * *"  # Run at 2 AM daily
+  timezone: "America/New_York"
+  # Can also be triggered manually via Open Claw CLI:
+  # /Applications/OpenClaw.app/Contents/MacOS/openclaw run matchmaker-orchestrator
+
+# --- Data Source ---
+data_source:
+  endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/hub-contacts-pull"
+  auth_header: "x-sync-key"
+  auth_secret_env: "HUB_SYNC_API_KEY"
+  params:
+    limit: 500
+    # Only pull members with completed assessments
+    filters:
+      has_assessment: true
+      is_active: true
+
+# --- Pre-Filtering (before bot-to-bot conversations) ---
+pre_filter:
+  description: "Narrow the N×N problem before running expensive conversations"
+  strategy: "badge-matching"
+  endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/badge-matching"
+  auth_header: "x-sync-key"
+  auth_secret_env: "HUB_SYNC_API_KEY"
+  rules:
+    # Only pair members who have complementary profiles
+    - name: "strengths_gaps_overlap"
+      description: "At least 1 of Member A's strengths matches Member B's growth_areas"
+      min_overlap: 1
+      
+    - name: "belt_compatibility"
+      description: "Don't pair white belts with black/red belts (too far apart)"
+      max_belt_distance: 2  # e.g., white(0) can match yellow(1) or green(2), not brown(3)+
+      belt_order: ["white", "yellow", "green", "brown", "black", "red"]
+      
+    - name: "industry_affinity"
+      description: "Same industry OR known complementary industries"
+      complementary_pairs:
+        - ["Technology", "Finance"]
+        - ["Healthcare", "Technology"]
+        - ["Education", "Technology"]
+        - ["Real Estate", "Finance"]
+        - ["Media", "Technology"]
+        - ["Retail", "Marketing"]
+        
+    - name: "no_repeat_matches"
+      description: "Skip pairs that already have a recommendation in last 30 days"
+      lookback_days: 30
+      check_table: "daily_recommendations"
+
+# --- Bot-to-Bot Conversation Protocol ---
+conversation_protocol:
+  agent_config: "member-agent.yaml"  # Each side uses this agent definition
+  max_turns: 6  # Keep conversations focused
+  max_concurrent_conversations: 10  # Don't overload the system
+  
+  steps:
+    - step: 1
+      name: "introduce"
+      initiator: "agent_a"
+      action: "Share headline, industry, stage, and top 3 strengths"
+      
+    - step: 2
+      name: "respond_introduce"
+      initiator: "agent_b"
+      action: "Share own profile and initial reaction to fit"
+      
+    - step: 3
+      name: "explore_fit"
+      initiator: "agent_a"
+      action: "Identify specific strengths↔gaps matches"
+      
+    - step: 4
+      name: "counter_explore"
+      initiator: "agent_b"
+      action: "Add own perspective on complementarity"
+      
+    - step: 5
+      name: "propose_value"
+      initiator: "agent_a"
+      action: "Propose specific collaboration or value exchange"
+      
+    - step: 6
+      name: "score_and_conclude"
+      initiator: "both"
+      action: "Both agents independently score the match (1-5 on 5 criteria)"
+
+  # After conversation, average both agents' scores
+  scoring:
+    method: "average_both_agents"
+    threshold: 15  # out of 25 — must meet this to become a recommendation
+    
+    # Priority mapping for daily_recommendations
+    priority_map:
+      "20-25": 1   # High priority — strong match
+      "15-19": 2   # Medium priority — worth exploring
+      "10-14": 0   # Below threshold — don't recommend
+      "5-9": 0     # Poor fit — skip
+
+# --- Output ---
+output:
+  # Write successful matches to Hub
+  matches:
+    destination: "overnight-finds-writer"
+    endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/overnight-finds-writer"
+    auth_header: "x-sync-key"
+    auth_secret_env: "HUB_SYNC_API_KEY"
+    
+    # Each match creates TWO recommendations (one for each member)
+    bidirectional: true
+    payload_template:
+      user_id: "{{member_user_id}}"
+      title: "🤝 Match Found: {{other_member_name}} — {{match_reason}}"
+      why: "{{detailed_match_summary}}"
+      cta_label: "View {{other_member_name}}'s Profile"
+      cta_action:
+        route: "/network/{{other_member_username}}"
+      priority: "{{priority}}"
+      is_seeded: false
+      
+  # Log all conversations for auditing
+  conversation_log:
+    destination: "supabase_table"
+    table: "agent_conversations"
+    fields:
+      session_id: "{{conversation_session_id}}"
+      user_id: "{{orchestrator_service_user_id}}"  # System user
+      role: "system"
+      content: "{{full_conversation_transcript}}"
+
+  # Summary stats
+  run_summary:
+    log_to: "console"
+    include:
+      - total_members_processed
+      - total_pairs_evaluated
+      - total_conversations_run
+      - total_matches_found
+      - average_match_score
+      - top_match_pair
+
+# --- Error Handling ---
+error_handling:
+  on_hub_api_failure: "retry_3x_then_skip"
+  on_agent_timeout: "skip_pair_log_error"
+  on_score_disagreement: "use_lower_score"  # Conservative matching
+  
+# --- Rate Limiting ---
+rate_limits:
+  hub_api_calls_per_minute: 30
+  ai_requests_per_minute: 20  # Respect Lovable AI gateway limits
+  pause_between_conversations_ms: 2000

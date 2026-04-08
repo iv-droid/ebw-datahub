@@ -1,0 +1,365 @@
+# ============================================================
+# EBW ONE — Golden Path Demo Orchestrator
+# Drop into: ~/Documents/openclaw-config/agents/golden-path-demo.yaml
+# ============================================================
+# Run this FIRST to test the full demo flow end-to-end.
+#
+# CLI:
+#   /Applications/OpenClaw.app/Contents/MacOS/openclaw run golden-path-demo
+#   /Applications/OpenClaw.app/Contents/MacOS/openclaw run golden-path-demo --dry-run
+#
+# What it does:
+#   1. Pulls the 4 demo member profiles from the Hub
+#   2. Generates "AI Chief of Staff" output for each
+#   3. Selects a website template per member
+#   4. Generates themed site content (hero, about, services, CTA)
+#   5. Pushes generated_site_content back to Hub
+#   6. Runs bot-to-bot matching between all 4 members
+#   7. Writes match recommendations to daily_recommendations
+# ============================================================
+
+name: "golden-path-demo"
+version: "1.0"
+description: "End-to-end demo: profile → site → matching → Chief of Staff output"
+
+# --- Trigger ---
+trigger:
+  manual: true  # Run via CLI only (not scheduled)
+  # To schedule nightly for production:
+  # cron: "0 2 * * *"
+  # timezone: "America/New_York"
+
+# --- Hub Connection ---
+hub:
+  base_url: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1"
+  auth_header: "x-sync-key"
+  auth_secret_env: "HUB_SYNC_API_KEY"
+
+# ===================================================================
+# STEP 1: Pull Demo Members
+# ===================================================================
+# These are the 4 Golden Path profiles already in the Hub database.
+# Open Claw will hydrate an agent for each one.
+# ===================================================================
+
+members:
+  source: "hub-contacts-pull"
+  endpoint: "{{hub.base_url}}/hub-contacts-pull"
+  auth_header: "{{hub.auth_header}}"
+  auth_secret_env: "{{hub.auth_secret_env}}"
+  
+  # For demo, pull these specific members:
+  demo_filter:
+    names:
+      - "Jana Lee Gondran"
+      - "Amy Shippy"
+      - "Cassie Omohundro"
+      - "Julie Johnson"
+  
+  # Fields to hydrate per member:
+  fields:
+    identity:
+      - full_name
+      - headline
+      - industry
+      - location
+      - username
+      - belt_color
+      - badge_level
+      - user_type
+    assessment:
+      - business_name
+      - business_description
+      - vision
+      - strengths           # string[]
+      - growth_areas         # string[]
+      - the_one              # Their "one thing" hero message
+      - goals_12_months
+      - goals_5_years
+      - overall_score
+    business:
+      - business_type
+      - business_stage
+      - revenue_model
+      - current_revenue
+    expert:
+      - expertise            # string[]
+      - credentials
+      - primary_role
+      - bio
+      - image_url
+      - video_intro_url
+    network:
+      - can_offer            # string[] — what they bring
+      - looking_for          # string[] — what they need
+
+# ===================================================================
+# STEP 2: Generate Site Content Per Member
+# ===================================================================
+# For each member, select a template and generate themed content.
+# This is the "wow" — autonomous website generation.
+# ===================================================================
+
+site_generation:
+  agent_config: "website-builder-agent.yaml"
+  max_generation_time_seconds: 120
+  
+  # Template selection rules (auto-detected from profile data):
+  template_rules:
+    - match:
+        user_type: ["consultant", "coach", "advisor"]
+        # OR: primary_role contains "coach", "consult"
+      template: "consultant"
+      sections: ["hero", "about", "services", "testimonials", "contact"]
+      
+    - match:
+        user_type: ["entrepreneur_proven", "entrepreneur_emerging"]
+        industry_contains: ["saas", "tech", "product"]
+      template: "product"
+      sections: ["hero", "features", "pricing", "social_proof", "cta"]
+      
+    - match:
+        user_type: ["entrepreneur_proven"]
+        industry_contains: ["hospitality", "creative", "media", "retreat"]
+      template: "creative"
+      sections: ["hero", "portfolio", "about", "process", "contact"]
+      
+    - match:
+        user_type: ["nonprofit", "philanthropist", "foundation"]
+      template: "professional"
+      sections: ["hero", "expertise", "credentials", "case_studies", "contact"]
+  
+  # Content generation guidelines:
+  content_guidelines:
+    hero:
+      headline_source: "the_one"          # Use their "ONE thing" as the hero headline
+      subheadline_source: "headline"       # Fallback to their profile headline
+      cta_text: "Let's Connect"
+      cta_link: "/connect/{{username}}"
+    about:
+      content_source: "business_description"
+      tone: "Match industry — warm for coaching, authoritative for finance, inspiring for nonprofits"
+    services:
+      content_source: "can_offer"
+      max_items: 4
+    strengths_display:
+      source: "strengths"
+      badge: "belt_color"
+      stage: "badge_level"
+    seeking:
+      content_source: "looking_for"
+      header: "What I'm Looking For"
+
+  # Push generated content back to Hub:
+  output:
+    endpoint: "{{hub.base_url}}/hub-site-generate"
+    auth_header: "{{hub.auth_header}}"
+    auth_secret_env: "{{hub.auth_secret_env}}"
+    payload:
+      user_id: "{{user_id}}"
+      username: "{{username}}"
+      site_template_type: "{{selected_template}}"
+      generated_site_content:
+        hero:
+          headline: "{{generated_hero_headline}}"
+          subheadline: "{{generated_hero_subheadline}}"
+          cta_text: "{{generated_cta_text}}"
+          background_theme: "{{template_theme}}"
+        about:
+          title: "About {{full_name}}"
+          content: "{{generated_about_content}}"
+          image_url: "{{image_url}}"
+        services:
+          title: "What I Offer"
+          items: "{{generated_service_items}}"
+        strengths:
+          title: "Core Strengths"
+          items: "{{strengths}}"
+          badge: "{{belt_color}}"
+          level: "{{badge_level}}"
+        seeking:
+          title: "What I'm Looking For"
+          items: "{{looking_for}}"
+        contact:
+          title: "Let's Connect"
+          cta_text: "Request Introduction"
+          cta_link: "/connect/{{username}}"
+      site_generated_at: "{{now}}"
+      site_generated_by: "iv_golden_path_demo"
+
+# ===================================================================
+# STEP 3: Run Bot-to-Bot Matching (4 members = 6 pairs)
+# ===================================================================
+# Pairs: Jana↔Amy, Jana↔Cassie, Jana↔Julie,
+#        Amy↔Cassie, Amy↔Julie, Cassie↔Julie
+# ===================================================================
+
+matching:
+  agent_config: "member-agent.yaml"
+  orchestrator_config: "matchmaker-orchestrator.yaml"
+  
+  # For demo, run ALL pairs (only 6 combinations):
+  pair_strategy: "all_combinations"   # Don't pre-filter for demo
+  max_turns: 6
+  max_concurrent_conversations: 2     # Keep it manageable
+  
+  scoring:
+    method: "average_both_agents"
+    threshold: 15                      # out of 25
+    priority_map:
+      "20-25": 1    # High priority
+      "15-19": 2    # Medium priority
+      "10-14": 0    # Below threshold
+  
+  output:
+    endpoint: "{{hub.base_url}}/overnight-finds-writer"
+    auth_header: "{{hub.auth_header}}"
+    auth_secret_env: "{{hub.auth_secret_env}}"
+    bidirectional: true               # Write recs for BOTH members in each pair
+    payload:
+      user_id: "{{member_user_id}}"
+      title: "🤝 Match: {{other_member_name}}"
+      why: "{{match_summary}}"
+      cta_label: "View {{other_member_name}}'s Profile"
+      cta_action:
+        route: "/u/{{other_member_username}}"
+      priority: "{{priority}}"
+      is_seeded: false
+
+# ===================================================================
+# STEP 4: Generate Chief of Staff Output
+# ===================================================================
+# For each member, produce 3 priorities + 2 intros + 1 best next move
+# ===================================================================
+
+chief_of_staff:
+  per_member: true
+  
+  generate:
+    priorities:
+      count: 3
+      sources:
+        - "growth_areas"         # Turn gaps into action items
+        - "goals_12_months"      # Turn goals into priorities
+        - "looking_for"          # Turn needs into specific asks
+      format: "Actionable sentence, specific to {{full_name}}'s situation"
+    
+    introductions:
+      count: 2
+      source: "matching_results"  # Pull from Step 3 results
+      format:
+        name: "{{matched_member_name}}"
+        reason: "{{match_summary}}"
+    
+    best_next_move:
+      count: 1
+      logic: |
+        Based on {{belt_color}} stage and top growth_area:
+        - If looking_for includes "Capital" → map investor intro path
+        - If looking_for includes "Clients" → launch outreach campaign
+        - If looking_for includes "Partnerships" → identify top 3 partners
+        - Default → complete full ONE Signal assessment
+  
+  # Store in daily_recommendations for dashboard display:
+  output:
+    endpoint: "{{hub.base_url}}/overnight-finds-writer"
+    auth_header: "{{hub.auth_header}}"
+    auth_secret_env: "{{hub.auth_secret_env}}"
+    payload:
+      user_id: "{{user_id}}"
+      title: "🧠 Your Chief of Staff Brief"
+      why: "{{priorities_summary}}"
+      cta_label: "View Full Brief"
+      cta_action:
+        route: "/dashboard"
+      priority: 1
+      is_seeded: false
+
+# ===================================================================
+# DEMO MEMBER PROFILES (Expected Data)
+# ===================================================================
+# These profiles should already be in the Hub. If not, the orchestrator
+# will log warnings. Verify with:
+#   /Applications/OpenClaw.app/Contents/MacOS/openclaw run golden-path-demo --dry-run
+# ===================================================================
+
+expected_profiles:
+  - name: "Jana Lee Gondran"
+    archetype: "consultant"
+    template: "consultant"
+    belt: "blue"
+    badge: "visionary"
+    industry: "Leadership Consulting"
+    the_one: "Helping leaders transform from the inside out"
+
+  - name: "Amy Shippy"
+    archetype: "product"
+    template: "product"
+    belt: "purple"
+    badge: "pioneer"
+    industry: "Consumer Products / SaaS"
+    the_one: "Build, scale, exit — then do it again"
+
+  - name: "Cassie Omohundro"
+    archetype: "creative"
+    template: "creative"
+    belt: "green"
+    badge: "leading"
+    industry: "Hospitality / Entrepreneur Retreats"
+    the_one: "Creating spaces where entrepreneurs find their edge"
+
+  - name: "Julie Johnson"
+    archetype: "professional"
+    template: "professional"
+    belt: "green"
+    badge: "leading"
+    industry: "Nonprofit / Philanthropy"
+    the_one: "Connecting donors to causes that transform communities"
+
+# ===================================================================
+# QUALITY CHECKS
+# ===================================================================
+
+quality_checks:
+  - "All 4 demo profiles must be pulled successfully"
+  - "Each profile must have generated_site_content after Step 2"
+  - "All 6 match pairs must produce scores"
+  - "At least 3 of 6 pairs should score ≥ 15 (these are curated profiles)"
+  - "No raw {{template_variable}} placeholders in output"
+  - "Hero headline must use the_one statement (not generic text)"
+  - "Generated sites must be mobile-responsive"
+
+# ===================================================================
+# ERROR HANDLING
+# ===================================================================
+
+error_handling:
+  on_member_not_found: "log_warning_continue"   # Don't halt for one missing profile
+  on_site_generation_failure: "fallback_to_consultant_template"
+  on_matching_timeout: "skip_pair_log_error"
+  on_hub_api_failure: "retry_3x_then_skip"
+
+# ===================================================================
+# RUN INSTRUCTIONS
+# ===================================================================
+#
+# FIRST RUN (dry run — verify data):
+#   /Applications/OpenClaw.app/Contents/MacOS/openclaw run golden-path-demo --dry-run
+#
+# FULL RUN (generates everything):
+#   /Applications/OpenClaw.app/Contents/MacOS/openclaw run golden-path-demo
+#
+# VERIFY RESULTS:
+#   1. Check /u/jana-lee-gondran — should show consultant template
+#   2. Check /u/amy-shippy — should show product template
+#   3. Check /u/cassie-omohundro — should show creative template
+#   4. Check /u/julie-johnson — should show professional template
+#   5. Check daily_recommendations table for match entries
+#
+# DEMO FLOW FOR LIVE PRESENTATION:
+#   1. Navigate to: https://data-moat-guard.lovable.app/demo-intake
+#   2. Fill in the form (or use one of the 4 profiles above)
+#   3. Submit → /demo-results shows Snapshot + Chief of Staff
+#   4. Click "View My EBW.ONE Profile" → themed /u/:username page
+#   5. Show the matching results in daily_recommendations
+# ===================================================================

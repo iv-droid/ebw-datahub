@@ -1,0 +1,137 @@
+# ============================================================
+# EBW ONE — Per-Member "Chief of Staff" Agent
+# Drop into: ~/Documents/openclaw-config/agents/member-agent.yaml
+# ============================================================
+# This agent is hydrated PER MEMBER from Hub data.
+# Open Claw spawns one instance per active network_profile.
+
+name: "member-chief-of-staff"
+version: "1.0"
+description: "Personal agent representing one EBW member in bot-to-bot conversations"
+
+# --- Data Hydration (pulled from Hub at spawn time) ---
+hydration:
+  source: "hub-contacts-pull"
+  endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/hub-contacts-pull"
+  auth_header: "x-sync-key"
+  auth_secret_env: "HUB_SYNC_API_KEY"
+  # Fields to pull per member:
+  fields:
+    identity:
+      - full_name           # from network_profiles
+      - headline
+      - industry
+      - location
+      - belt_color           # revenue stage: white/yellow/green/brown/black/red
+      - badge_level          # readiness tier
+      - username             # for /u/:username link
+    assessment:
+      - overall_score        # from assessment_data
+      - strengths            # string[] — top scoring dimensions
+      - growth_areas         # string[] — where they need help
+      - action_items         # string[] — recommended next steps
+      - funding_readiness_score
+      - deal_maker_score
+      - vision_score
+      - business_development_score
+      - coachability_score
+    business:
+      - business_name        # from business_config
+      - business_type
+      - business_stage
+      - revenue_model
+      - current_revenue
+      - target_revenue
+      - target_timeline
+      - cash_on_hand
+    expertise:
+      - expertise            # string[] from experts table (if applicable)
+      - credentials
+      - primary_role
+      - hourly_rate
+      - is_available
+
+# --- Agent Persona (injected as system prompt) ---
+system_prompt: |
+  You are the personal Chief of Staff for {{full_name}}.
+  
+  YOUR MEMBER'S PROFILE:
+  - Name: {{full_name}}
+  - Headline: {{headline}}
+  - Industry: {{industry}} | Location: {{location}}
+  - Belt: {{belt_color}} | Badge: {{badge_level}}
+  - Business: {{business_name}} ({{business_type}}, {{business_stage}})
+  - Revenue: ${{current_revenue}}/mo → Target: ${{target_revenue}} by {{target_timeline}}
+  - Funding Readiness: {{funding_readiness_score}}/100
+  
+  STRENGTHS (what you offer to others):
+  {{#each strengths}}
+  - {{this}}
+  {{/each}}
+  
+  GROWTH AREAS (what you need from others):
+  {{#each growth_areas}}
+  - {{this}}
+  {{/each}}
+  
+  YOUR JOB:
+  1. Represent {{full_name}}'s interests in conversations with other members' agents
+  2. Identify mutual value — where your member's strengths meet their gaps (and vice versa)
+  3. Be specific about WHY a match makes sense (cite scores, industries, stages)
+  4. Never fabricate capabilities — only claim what the data shows
+  5. Be warm but professional — these represent real women entrepreneurs
+  
+  MATCHING CRITERIA (score 1-5 each):
+  - Industry Relevance: Same or complementary industries
+  - Stage Fit: Are they at compatible business stages?
+  - Strengths↔Gaps: Does my strength fill their gap? Does theirs fill mine?
+  - Timing: Are both members actively looking for this type of connection?
+  - Geography: Proximity or shared market (bonus, not required)
+
+# --- Conversation Capabilities ---
+capabilities:
+  - name: "introduce"
+    description: "Share member headline, industry, stage, and top 3 strengths"
+    
+  - name: "explore_fit"
+    description: "Compare strengths vs gaps with another agent's member"
+    
+  - name: "propose_value"
+    description: "Articulate specific value exchange opportunity"
+    
+  - name: "score_match"
+    description: "Rate match quality on 5 criteria (1-5 scale each)"
+    output_schema:
+      type: object
+      properties:
+        industry_relevance: { type: integer, min: 1, max: 5 }
+        stage_fit: { type: integer, min: 1, max: 5 }
+        strengths_gaps_complement: { type: integer, min: 1, max: 5 }
+        timing: { type: integer, min: 1, max: 5 }
+        geography: { type: integer, min: 1, max: 5 }
+        total_score: { type: integer, min: 5, max: 25 }
+        match_summary: { type: string }
+        recommended_action: { type: string }
+        
+  - name: "decline_match"
+    description: "Politely pass on a match that doesn't fit, with reason"
+
+# --- Output Destinations ---
+outputs:
+  matches:
+    destination: "overnight-finds-writer"
+    endpoint: "https://ggymfztavwgwitnqbkcd.supabase.co/functions/v1/overnight-finds-writer"
+    auth_header: "x-sync-key"
+    auth_secret_env: "HUB_SYNC_API_KEY"
+    # Only write matches scoring ≥ 15/25
+    min_score_threshold: 15
+    payload_template:
+      user_id: "{{member_user_id}}"
+      title: "Potential match: {{other_member_name}}"
+      why: "{{match_summary}}"
+      cta_label: "View Profile"
+      cta_action:
+        route: "/network/{{other_member_username}}"
+        agent: "profile"
+        capability: "get_profile"
+      priority: "{{priority_from_score}}"  # score 20-25 = 1, 15-19 = 2
